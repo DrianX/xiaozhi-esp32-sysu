@@ -156,9 +156,10 @@ void Qmi8658c::ResetFromAccel(float ax, float ay, float az) {
     q2_ = cr * sp;
     q3_ = -sr * sp;
 
-    // 内部四元数按 nose-down 为正；对外的 pitch 按上位机规范（机头抬起为正）取反
-    pitch_ = -pitch * kRadToDeg;
-    roll_ = roll * kRadToDeg;
+    // 内部四元数按 nose-down 为正；对外的 pitch 按上位机规范（机头抬起为正）取反，
+    // 再减去安装/水平校准偏移
+    pitch_ = -pitch * kRadToDeg - IMU_PITCH_OFFSET_DEG;
+    roll_ = roll * kRadToDeg - IMU_ROLL_OFFSET_DEG;
     yaw_ = 0.0f;
     integral_fb_x_ = 0.0f;
     integral_fb_y_ = 0.0f;
@@ -320,6 +321,11 @@ bool Qmi8658c::Update() {
         gy += integral_fb_y_ + kp_y_dps;
     }
 
+    // yaw 静止死区：残余陀螺零偏小于阈值时按 0 处理，避免静止时缓慢漂移
+    if (IMU_GYRO_DEADBAND_DPS > 0.0f && std::fabs(gz) < IMU_GYRO_DEADBAND_DPS) {
+        gz = 0.0f;
+    }
+
     float gx_rad = gx * kDegToRad;
     float gy_rad = gy * kDegToRad;
     float gz_rad = gz * kDegToRad;
@@ -343,11 +349,13 @@ bool Qmi8658c::Update() {
     }
 
     // 四元数 -> 欧拉角（ZYX），yaw 仍然没有绝对参考
-    // 内部 pitch 为 nose-down 为正，按上位机规范取反为“机头抬起为正”
-    pitch_ = -std::asin(std::clamp(2.0f * (q0_ * q2_ - q3_ * q1_), -1.0f, 1.0f)) * kRadToDeg;
+    // 内部 pitch 为 nose-down 为正，按上位机规范取反为“机头抬起为正”，再减去校准偏移
+    pitch_ = -std::asin(std::clamp(2.0f * (q0_ * q2_ - q3_ * q1_), -1.0f, 1.0f)) * kRadToDeg -
+             IMU_PITCH_OFFSET_DEG;
     roll_ = std::atan2(2.0f * (q0_ * q1_ + q2_ * q3_),
                        1.0f - 2.0f * (q1_ * q1_ + q2_ * q2_)) *
-            kRadToDeg;
+                kRadToDeg -
+            IMU_ROLL_OFFSET_DEG;
     yaw_ = std::atan2(2.0f * (q0_ * q3_ + q1_ * q2_),
                       1.0f - 2.0f * (q2_ * q2_ + q3_ * q3_)) *
            kRadToDeg;

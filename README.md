@@ -158,6 +158,8 @@
   `BATTERY_CHARGING_ACTIVE_LOW=1`、`BATTERY_LOW_LEVEL=15`、`BATTERY_VOLTAGE_SCALE=1.03`
 - QMI8658C：`IMU_I2C_PORT=0`、`IMU_SDA_GPIO=18`、`IMU_SCL_GPIO=21`、`IMU_I2C_ADDR=0x6A`、
   `IMU_I2C_SPEED_HZ=400000`、`IMU_SAMPLE_INTERVAL_MS=20`（50 Hz）
+- 水平校准：`IMU_ROLL_OFFSET_DEG=3.7`、`IMU_PITCH_OFFSET_DEG=-6.1`（桌面放平时的安装偏移，
+  输出 = 原始角度 - 偏移）；`IMU_GYRO_DEADBAND_DPS=0.15`（yaw 静止死区，0 表示关闭）
 - 遥测：`AI_SYSU_ENABLE_TELEMETRY=1`（在 config.h 顶部，需同时打开 IMU）、
   `TELEMETRY_UART_NUM=0`、`TELEMETRY_BAUD_RATE=115200`、`TELEMETRY_SILENCE_LOGS=1`
 - 实时监控：`AI_SYSU_ENABLE_CAMERA_STREAM=0`（网页，需同时打开 CAMERA）、
@@ -326,6 +328,8 @@ yaw 左转为正。pitch 已按规范（机头抬起为正）输出。
 | 电机不转 | DRV8833 `nSLEEP` 接 3.3V、`VM` 电机电源、与 ESP32 共地 |
 | 充电图标不出现/一直充电 | `BATTERY_CHARGING_ACTIVE_LOW` 极性与模块是否一致 |
 | QMI8658C 初始化失败 / 串口没有遥测数据 | 驱动会自动尝试 0x6A/0x6B；检查 SDA=GPIO18、SCL=GPIO21 是否接反、模块 3.3V 供电和上拉；看串口 `QMI8658C` 日志 |
+| 桌面水平时 roll/pitch 不为 0 | 调整 `IMU_ROLL_OFFSET_DEG` / `IMU_PITCH_OFFSET_DEG`：把桌面实测值填进去，固件会从输出中减去 |
+| 静止时 yaw 缓慢漂移 | 适当增大 `IMU_GYRO_DEADBAND_DPS`（默认 0.15°/s）；yaw 没有绝对参考，彻底解决需要磁力计 |
 | 网页收不到遥测数据 | 固件和网页波特率必须一致（当前 115200）、选对 COM 口、先关闭 VS Code 串口监视器 |
 | 遥测数据中混有日志 | 确认 `TELEMETRY_SILENCE_LOGS=1`；遥测开始前的启动日志会被网页忽略 |
 | 白屏/重启 | 先看串口复位原因：`Reset reason: 9` 或 `Brownout` 是供电/接线，`4` 是 panic（保留 backtrace） |

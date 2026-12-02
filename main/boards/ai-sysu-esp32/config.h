@@ -23,13 +23,13 @@
 // DRV8833 双路直流电机（通道 A：GPIO12/13，通道 B：GPIO10/11）
 // 启用后注册 self.motor_a.* / self.motor_b.* MCP 工具，可选上电自检
 #ifndef AI_SYSU_ENABLE_MOTORS
-#define AI_SYSU_ENABLE_MOTORS 0
+#define AI_SYSU_ENABLE_MOTORS 1
 #endif
 
 // 4 路 SG90 舵机（1-4 号：GPIO14/15/16/17）
 // 启用后注册 self.servo.* MCP 工具，可选上电扫动自检
 #ifndef AI_SYSU_ENABLE_SERVOS
-#define AI_SYSU_ENABLE_SERVOS 0
+#define AI_SYSU_ENABLE_SERVOS 1
 #endif
 
 // USB UVC 摄像头（ESP32-S3 原生 USB：D-=GPIO19，D+=GPIO20）
@@ -49,7 +49,7 @@
 // 实时摄像头监控（显示到本机 LCD 屏幕）
 // 依赖 AI_SYSU_ENABLE_CAMERA；可以和上面的网页输出同时开启
 #ifndef AI_SYSU_ENABLE_CAMERA_PREVIEW
-#define AI_SYSU_ENABLE_CAMERA_PREVIEW 0
+#define AI_SYSU_ENABLE_CAMERA_PREVIEW 1
 #endif
 
 // 实时监控使用的摄像头采集分辨率。640x480 足够预览/网页流，也能降低解码和带宽；
@@ -425,6 +425,15 @@
 #define IMU_I2C_SPEED_HZ 400000    // I2C 时钟频率
 // 50 Hz = 20 ms，对应上位机遥测帧率
 #define IMU_SAMPLE_INTERVAL_MS 20  // 采样周期（ms）
+
+// 安装/水平校准：桌面放平时实测的 roll/pitch 偏移（单位：度），
+// 输出角度会减去这两个值。重新安装或更换传感器后重新测量并修改。
+#define IMU_ROLL_OFFSET_DEG 3.7f
+#define IMU_PITCH_OFFSET_DEG -6.1f
+
+// yaw 静止死区（°/s）：角速度低于该值时按 0 处理，抑制残余零偏造成的缓慢漂移。
+// 太大会导致很慢的转动被忽略，太小则漂移抑制不明显；0 表示关闭。
+#define IMU_GYRO_DEADBAND_DPS 0.2f
 
 // 上位机串口遥测（见 scripts/mpu6050/docs/serial-output-spec.md）
 // 总开关在 config.h 顶部的 AI_SYSU_ENABLE_TELEMETRY
